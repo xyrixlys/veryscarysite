@@ -1,0 +1,1248 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASE NO. 006</title>
+<style>
+  :root{ --paper:#d8d0c0; --red:#8b2f2f; --dim:#8a8174; --line:#2a2622; }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:radial-gradient(circle at 20% 0%, #171210, #050505 60%);
+    color:var(--paper);font-family:"Courier New",monospace;min-height:100vh;overflow-x:hidden;
+    transition:background 3s ease;
+  }
+  body:before{
+    content:"";position:fixed;inset:-20%;pointer-events:none;z-index:5;
+    background-image:repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
+    opacity:.45;mix-blend-mode:screen;animation:grain .25s steps(2) infinite;transition:opacity 3s;
+  }
+  @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-1%,1%)}50%{transform:translate(1%,-1%)}75%{transform:translate(-1%,-1%)}100%{transform:translate(0,0)}}
+  @keyframes flicker{0%,19%,21%,23%,25%,54%,56%,100%{opacity:1}20%,22%,24%,55%{opacity:.55}}
+  @keyframes reveal{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
+  @keyframes jolt{0%{background:#5a0000}20%{background:#000}40%{background:#8a0000}60%{background:#000}80%{background:#3a0000}100%{background:#000}}
+  @keyframes glitchShake{0%{transform:translate(0)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-2px,-4px)}80%{transform:translate(2px,4px)}100%{transform:translate(0)}}
+
+  /* ---------- ERROR BOX ---------- */
+  #errBox{position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#300;color:#fff;border:1px solid #f55;padding:10px;font-size:12px;display:none;white-space:pre-wrap}
+
+  /* ---------- GATE ---------- */
+  #gate{position:fixed;inset:0;z-index:10000;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;transition:opacity 1.5s ease}
+  #gate.hide{opacity:0;pointer-events:none}
+  #gate p{color:#8a8174;letter-spacing:3px;font-size:12px;line-height:2;text-transform:uppercase}
+  #gate button{margin-top:18px;padding:14px 22px;font-size:13px}
+  #gate .tiny{font-size:10px;color:#4f4842;margin-top:20px;text-transform:none;letter-spacing:2px}
+
+  /* ---------- CREEPY LAYER ---------- */
+  .vignette{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,.9) 100%);animation:breathe 7s ease-in-out infinite}
+  @keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+  #eyes{position:fixed;top:18px;right:22px;display:flex;gap:10px;z-index:15;opacity:0;transition:opacity 4s;pointer-events:none}
+  #eyes.on{opacity:.3}
+  .eye{width:22px;height:12px;background:#d8d0c0;border-radius:50%;position:relative;overflow:hidden;animation:blink 6s infinite}
+  .pupil{width:7px;height:7px;background:#000;border-radius:50%;position:absolute;top:2.5px;left:7.5px}
+  @keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+
+  #eyesVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:7;pointer-events:none;opacity:0;transition:opacity 3s ease;mix-blend-mode:screen;filter:grayscale(.3) contrast(1.2)}
+  #eyesVideo.fast{transition:opacity .25s ease}
+
+  #clownPeek{
+    position:fixed;right:0;bottom:12%;width:min(340px,48vw);z-index:25;
+    transform:translateX(110%);transition:transform .9s cubic-bezier(.2,.8,.2,1);
+    filter:contrast(1.25) brightness(1.05) drop-shadow(0 0 30px rgba(255,0,0,.6));
+  }
+  #clownPeek.peek{transform:translateX(18%)}
+  #clownPeek.fast{transition:transform .15s ease-in}
+
+  .whisper{position:fixed;z-index:15;color:#c97b7b;font-size:12px;letter-spacing:3px;pointer-events:none;opacity:0;animation:whisper 5s ease forwards}
+  @keyframes whisper{0%{opacity:0}30%{opacity:.6}70%{opacity:.6}100%{opacity:0}}
+  #idle{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:30;color:#c97b7b;letter-spacing:6px;font-size:clamp(16px,3vw,26px);opacity:0;transition:opacity 2.5s;background:radial-gradient(circle, rgba(0,0,0,.2), rgba(0,0,0,.75))}
+  #idle.on{opacity:1}
+  .balloon{position:fixed;bottom:-150px;width:46px;height:58px;z-index:20;cursor:pointer;opacity:.85;background:radial-gradient(circle at 35% 30%, #ff6b6b, #a00000 60%, #4a0000);border-radius:50% 50% 48% 52% / 60% 60% 40% 40%;animation:floatUp 18s linear forwards}
+  .balloon:after{content:"";position:absolute;left:50%;top:100%;width:1px;height:90px;background:rgba(220,220,220,.35)}
+  @keyframes floatUp{0%{transform:translate(0,0)}25%{transform:translate(14px,-35vh)}50%{transform:translate(-12px,-70vh)}75%{transform:translate(8px,-105vh)}100%{transform:translate(0,-140vh)}}
+  .glitch{color:#d14b4b !important;text-shadow:2px 0 rgba(0,255,255,.4), -2px 0 rgba(255,0,0,.5)}
+  .viewers{font-size:11px;color:#6d655b;letter-spacing:2px;margin-top:8px}
+  .viewers.alert{color:#d14b4b;animation:flicker .8s infinite}
+
+  /* ---------- SOMEONE'S WATCHING ---------- */
+  #watching{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 1.2s;background:#000}
+  #watching.show{opacity:1;visibility:visible}
+  #watchVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75;filter:contrast(1.3) grayscale(.2)}
+  #watching:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(0,0,0,.85) 100%)}
+  .watch-text{position:relative;z-index:2;color:#ff2b2b;font-size:clamp(20px,5vw,46px);letter-spacing:6px;text-align:center;padding:0 20px;text-shadow:2px 0 cyan,-2px 0 red,0 0 25px rgba(255,0,0,.6);animation:flicker 1.5s infinite;margin-top:40vh}
+  #watchFallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:12vw}
+  .big-eye{width:22vw;height:11vw;max-width:260px;max-height:130px;background:#e8e0d0;border-radius:50%;position:relative;overflow:hidden;box-shadow:0 0 60px rgba(255,0,0,.4);animation:bigBlink 3s infinite}
+  .big-eye:after{content:"";position:absolute;width:38%;height:76%;top:12%;left:31%;background:radial-gradient(circle,#000 45%,#3a0000 60%,#000 75%);border-radius:50%}
+  @keyframes bigBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.05)}}
+  #viewerToast{position:fixed;top:16px;left:50%;transform:translate(-50%,-140%);z-index:9500;background:#120606;border:1px solid #8b2f2f;color:#ff6b6b;font-size:11px;letter-spacing:2px;padding:10px 16px;transition:transform .5s ease;box-shadow:0 0 30px rgba(255,0,0,.3);pointer-events:none;white-space:nowrap}
+  #viewerToast.show{transform:translate(-50%,0)}
+
+  /* ---------- JUMP SCARE ---------- */
+  #jump{position:fixed;inset:0;z-index:10001;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column}
+  #jump.show{display:flex;animation:jolt .5s steps(5) 1, glitchShake .12s infinite}
+  #jump img{max-width:92vw;max-height:78vh;filter:contrast(1.4) brightness(1.1);transform:scale(1.12)}
+  #jump .jtext{color:#ff2b2b;font-size:clamp(28px,7vw,72px);letter-spacing:6px;font-weight:bold;text-shadow:3px 0 cyan,-3px 0 red;margin-top:10px;text-align:center}
+
+  /* ---------- CALM (Tape 6 unlocked) ---------- */
+  body.calm{background:radial-gradient(circle at 50% 0%, #2a1916, #0c0806 70%)}
+  body.calm:before{opacity:0}
+  body.calm .vignette{animation:none;opacity:.2}
+  body.calm .case-no{animation:none;text-shadow:0 0 18px rgba(255,160,160,.35)}
+
+  /* ---------- LAYOUT ---------- */
+  .wrap{max-width:980px;margin:0 auto;padding:32px 18px 80px;position:relative;z-index:10}
+  .top{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:24px}
+  .case-no{font-size:clamp(28px,6vw,64px);letter-spacing:4px;color:#e6dfd0;text-shadow:0 0 6px rgba(255,0,0,.25);animation:flicker 4s infinite}
+  .sub{color:var(--dim);letter-spacing:2px;text-transform:uppercase;font-size:12px}
+  .status{display:inline-block;border:1px solid var(--red);color:#d98a8a;padding:2px 8px;font-size:11px;margin-top:8px}
+  .sound-btn{font-size:10px;padding:5px 8px;margin-top:10px}
+  .grid{display:grid;gap:14px}
+  .tape{border:1px solid var(--line);background:rgba(15,13,11,.82);padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+  .tape.unlocked{border-color:#5a3a2a;background:linear-gradient(180deg, rgba(30,22,18,.9), rgba(12,10,9,.9))}
+  .tape.locked{opacity:.72}
+  .tape h2{font-size:15px;letter-spacing:1.5px;margin:0 0 8px;color:#e6dfd0}
+  .tape p{font-size:13px;line-height:1.5;color:#b6ad9e;margin:8px 0}
+  .tape audio{width:100%;margin:10px 0;filter:sepia(.4) contrast(1.1)}
+  .dl{display:inline-block;font-size:11px;color:#c97b7b;text-decoration:none;letter-spacing:1px;border-bottom:1px dotted #6b3b2e;margin-bottom:8px}
+  .code{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  input{background:#050505;border:1px solid #3a342e;color:#e6dfd0;padding:10px 12px;font-family:inherit;letter-spacing:2px;text-transform:uppercase;min-width:160px;flex:1}
+  button{background:#1b1512;color:#d8c9b4;border:1px solid #6b3b2e;padding:10px 14px;font-family:inherit;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer}
+  button:hover{background:#2b1b16;color:#fff}
+  .msg{font-size:12px;color:#c97b7b;margin-top:8px;min-height:16px}
+  .evidence{margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
+  .evidence h2{font-size:14px;letter-spacing:2px;color:#d7c9b6}
+  details{border:1px solid #2a2622;background:#0b0a09;margin:10px 0;padding:10px}
+  summary{cursor:pointer;color:#c7b9a5;letter-spacing:1px}
+  pre{white-space:pre-wrap;word-break:break-word;color:#a99f90;font-size:12px;line-height:1.55;margin:10px 0 0}
+  .small{font-size:11px;color:#6d655b;letter-spacing:1px}
+  footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px;color:#5f574e;font-size:11px;letter-spacing:1px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  footer button{font-size:10px;padding:6px 8px}
+
+  /* ---------- ESCAPE ---------- */
+  #escape{display:none;margin-top:60px;padding:90px 20px;text-align:center;border-top:1px solid var(--line)}
+  #escape.show{display:block;animation:reveal 2s ease}
+  .esc-kicker{color:#8a8174;letter-spacing:4px;font-size:11px}
+  .esc-title{font-size:clamp(40px,10vw,110px);letter-spacing:8px;color:#e6dfd0;text-shadow:0 0 30px rgba(255,80,80,.35);margin:18px 0}
+  .esc-sub{color:#b6ad9e;letter-spacing:3px;font-size:12px;margin-bottom:34px}
+  #continueBtn{padding:16px 30px;font-size:14px;letter-spacing:5px}
+  #scrollHint{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:40;color:#e6b3b3;letter-spacing:3px;font-size:12px;display:none;animation:bob 1.5s ease-in-out infinite;pointer-events:none}
+  #scrollHint.show{display:block}
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+
+  /* ---------- MEME OVERLAY ---------- */
+  .meme-overlay{position:fixed;inset:0;background:#000;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px 14px 40px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .meme-overlay.show{display:flex}
+  .meme-overlay.jolt{animation:jolt .6s steps(6) 1}
+  .meme-overlay.jolt .meme-box{animation:glitchShake .3s infinite}
+  .meme-inner{margin:auto 0;display:flex;flex-direction:column;align-items:center;width:100%}
+  .meme-status{color:#c97b7b;font-size:13px;letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;text-align:center;animation:flicker 1.2s infinite}
+  .meme-box{display:flex;gap:14px;justify-content:center;padding:14px;background:#0a0a0a;border:2px solid #6b2f2f;box-shadow:0 0 60px rgba(255,0,0,.3);width:100%;max-width:640px}
+  .meme-panel{flex:1 1 0;min-width:0;max-width:280px;text-align:center;cursor:pointer;padding:6px;border:2px solid transparent;transition:opacity .6s,filter .6s,border-color .3s,box-shadow .3s;-webkit-tap-highlight-color:transparent;position:relative;z-index:50;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .meme-panel *{pointer-events:none}
+  .meme-panel.corrupt{opacity:.25;filter:blur(6px) grayscale(1)}
+  .meme-panel.active{border-color:#b33;box-shadow:0 0 30px rgba(255,40,40,.45)}
+  .meme-panel img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;border:2px solid #3a2a2a}
+  .meme-text{font-family:Impact,"Arial Black",sans-serif;text-transform:uppercase;color:#fff;font-size:clamp(14px,4vw,22px);margin-top:8px;opacity:0;transition:opacity .4s;text-shadow:2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000}
+  .meme-text.on{opacity:1}
+  .meme-hint{color:#6d655b;font-size:11px;letter-spacing:2px;margin-top:12px;text-transform:uppercase;text-align:center}
+  .meme-close{margin-top:16px}
+
+  /* ---------- ROMANTIC MODE ---------- */
+  #fadeLayer{position:fixed;inset:0;background:#fff4f6;z-index:20000;opacity:0;pointer-events:none;transition:opacity 1.6s ease}
+  #fadeLayer.on{opacity:1}
+  #romance{display:none;position:relative;z-index:10;min-height:100vh}
+  body.romantic{background:linear-gradient(180deg,#fff4f6 0%,#ffe3ea 55%,#ffd3de 100%);background-attachment:fixed;color:#5a2a35;font-family:Georgia,"Times New Roman",serif}
+  body.romantic:before{display:none}
+  body.romantic .wrap, body.romantic .vignette, body.romantic #eyes, body.romantic #clownPeek,
+  body.romantic #idle, body.romantic #jump, body.romantic #memeOverlay, body.romantic #scrollHint,
+  body.romantic .balloon, body.romantic .whisper, body.romantic #eyesVideo,
+  body.romantic #watching, body.romantic #viewerToast{display:none !important}
+  body.romantic #romance{display:block}
+  .rom-wrap{max-width:720px;margin:0 auto;padding:60px 22px 140px;text-align:center}
+  .rom-kicker{font-family:"Courier New",monospace;font-size:11px;letter-spacing:4px;color:#b06a7a;text-transform:uppercase}
+  .rom-photo{width:190px;height:190px;object-fit:cover;border-radius:50%;border:5px solid #fff;box-shadow:0 10px 40px rgba(200,80,110,.35);margin:26px auto 34px;display:block}
+  .letter{text-align:left;background:rgba(255,255,255,.7);border-radius:18px;padding:38px 28px;box-shadow:0 20px 60px rgba(200,80,110,.18);line-height:1.9;font-size:17px}
+  .letter p{margin:0 0 22px;opacity:0;transform:translateY(16px);transition:opacity 1.2s ease,transform 1.2s ease}
+  .letter p.seen{opacity:1;transform:none}
+  .letter p:last-child{margin-bottom:0}
+  .letter .greeting{font-size:24px;color:#c0405e;font-style:italic}
+  .rom-end{margin-top:44px;font-family:"Courier New",monospace;font-size:11px;letter-spacing:4px;color:#b06a7a}
+  .heart{position:fixed;bottom:-40px;z-index:5;pointer-events:none;color:#ff7a96;animation:heartUp linear forwards}
+  @keyframes heartUp{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:.8}100%{transform:translateY(-115vh) rotate(25deg);opacity:0}}
+  .rom-btn{position:fixed;top:14px;right:14px;z-index:30;background:rgba(255,255,255,.85);color:#c0405e;border:1px solid #f0b3c1;border-radius:20px;font-family:Georgia,serif;font-size:12px;padding:8px 14px;letter-spacing:1px;text-transform:none}
+  .rom-btn:hover{background:#fff;color:#a0304a}
+  .replay-btn{margin-top:20px;background:#fff;color:#c0405e;border:1px solid #f0b3c1;border-radius:20px;font-family:Georgia,serif;text-transform:none;letter-spacing:1px;font-size:12px;padding:8px 16px}
+  .replay-btn:hover{background:#fff0f3;color:#a0304a}
+</style>
+
+<!-- Shows a red box if anything in the code breaks -->
+<script>
+window.addEventListener("error", function(e){
+  var b = document.getElementById("errBox");
+  if (!b) return;
+  b.style.display = "block";
+  b.textContent = "Something broke: " + e.message + "\n(line " + e.lineno + ")";
+});
+</script>
+</head>
+<body>
+
+<div id="errBox"></div>
+
+<!-- GATE -->
+<div id="gate">
+  <div>
+    <div class="case-no">CASE NO. 006</div>
+    <p id="gateText">This file contains audio.<br>Headphones recommended.<br>Lights off recommended.</p>
+    <button id="gateBtn">OPEN CASE FILE</button>
+    <p class="tiny" id="gateTiny">by opening this file, you agree not to leave.</p>
+  </div>
+</div>
+
+<!-- JUMP SCARE -->
+<div id="jump">
+  <img id="jumpImg" src="clown.jpg" alt="">
+  <div class="jtext" id="jumpText">DON'T LEAVE.</div>
+</div>
+
+<!-- CREEPY LAYER -->
+<div class="vignette"></div>
+<video id="eyesVideo" src="eyes.mp4" muted loop playsinline preload="auto"></video>
+<div id="watching">
+  <video id="watchVid" src="eyes.mp4" muted loop playsinline preload="auto"></video>
+  <div id="watchFallback"><div class="big-eye"></div><div class="big-eye"></div></div>
+  <div class="watch-text" id="watchText"></div>
+</div>
+<div id="viewerToast"></div>
+<div id="eyes"><div class="eye"><div class="pupil"></div></div><div class="eye"><div class="pupil"></div></div></div>
+<img id="clownPeek" src="clown.jpg" alt="">
+<div id="idle">you went quiet.</div>
+<div id="scrollHint">↓ scroll down ↓</div>
+<div id="fadeLayer"></div>
+
+<!-- MEME OVERLAY -->
+<div id="memeOverlay" class="meme-overlay">
+  <div class="meme-inner">
+    <div class="meme-status" id="memeStatus">SIGNAL INTERRUPTED</div>
+    <div class="meme-box">
+      <div class="meme-panel corrupt" id="panelMax">
+        <img src="max.jpg" alt="Max Verstappen">
+        <div class="meme-text" id="textMax">Simply lovely.</div>
+      </div>
+      <div class="meme-panel corrupt" id="panelCarlos">
+        <img src="carlos.jpg" alt="Carlos Sainz">
+        <div class="meme-text" id="textCarlos">Smooth operator.</div>
+      </div>
+    </div>
+    <div class="meme-hint">Tap a driver to replay their transmission</div>
+    <button class="meme-close" onclick="closeMeme()">RETURN TO ARCHIVE</button>
+  </div>
+</div>
+
+<!-- THE CASE -->
+<div class="wrap">
+  <header class="top">
+    <div class="case-no">CASE NO. 006</div>
+    <div class="sub">Digital evidence locker // unauthorized access is encouraged</div>
+    <div class="status" id="status">STATUS: OPEN</div>
+    <div class="viewers" id="viewers">ACTIVE VIEWERS: 1</div>
+    <button class="sound-btn" id="soundBtn">SOUND FX: ON</button>
+  </header>
+
+  <main id="tapes" class="grid"></main>
+
+  <section class="evidence">
+    <h2>EVIDENCE FILES</h2>
+
+    <details>
+      <summary>FILE_01_SERVER_LOG.txt</summary>
+      <pre>CASE 006 // SERVER DOOR LOG
+DATE: SIX MONTHS AGO
+
+SERVERS AVAILABLE:
+[01] BLOX PLAZA — STATUS: OPEN
+[02] WLW — STATUS: CLOSING
+[03] AFTER HOURS — STATUS: OPEN
+
+CONNECTION EVENT:
+USER A JOINED [02].
+USER B HOVERED OVER "LEAVE SERVER" FOR 00:00:11.
+USER B DID NOT LEAVE.
+
+USER B — AVATAR SCAN:
+  OUTFIT: RACING SUIT.
+  NUMBER ON BACK: ██ (REDACTED)
+  NOTE: THE NUMBER IS NOT HERS.
+        IT BELONGS TO HER FAVORITE DRIVER.
+        SPANISH. KNOWN AS "SMOOTH OPERATOR."
+
+PASSWORD: HIS CAR NUMBER.</pre>
+    </details>
+
+    <details>
+      <summary>FILE_02_CALL_TRACE.txt</summary>
+      <pre>CASE 006 // FIRST CALL TRACE
+CONTACT SAVED AS: █████ (ENCRYPTED)
+
+CALL LOG:
+CALL 1 — DURATION: 02 MIN — DROPPED
+CALL 2 — DURATION: 21 MIN — "WAIT, YOUR VOICE IS..."
+CALL 3 — DURATION: 02 MIN — DROPPED
+CALL 4 — DURATION: 02 MIN — DROPPED AGAIN
+CALL 5 — DURATION: 25 MIN — NEITHER HUNG UP FIRST
+
+NOTE: THE DURATIONS SPELL THE SAVED NAME.
+      A = 1.</pre>
+    </details>
+
+    <details>
+      <summary>FILE_03_NIGHT_SHIFT.txt</summary>
+      <pre>CASE 006 // NIGHT SHIFT LOG
+
+LOG 01 — ██.██.██ — 23:58–00:42
+         "FIVE MORE MINUTES." (SAID 4 TIMES)
+
+LOG 02 — ██.██.██ — 23:17–06:06
+         USER B FELL ASLEEP. CALL STAYED CONNECTED.
+         USER A DID NOT HANG UP.
+
+LOG 03 — 01.06.26 — 00:31
+         STATUS CHANGED: "TALKING" → "TOGETHER"
+
+LOG 04 — ██.██.██ — 02:02–02:19
+         NO NOTES. JUST BREATHING.
+
+NOTE: FIND THE NIGHT THE STATUS CHANGED.
+      ENTER THE DATE. NUMBERS ONLY.</pre>
+    </details>
+
+    <details data-sfx="engine">
+      <summary>FILE_04_RACE_LOG.txt</summary>
+      <pre>CASE 006 // RACE LOG
+
+LAP 56 — CAR 16 — 1:32.441
+LAP 57 — CAR 55 — P2 — GAP: 0.000
+LAP 57 — CAR 06 — P1 — GAP: 0.000
+FINAL LAP — CAR 55 AND CAR 06 CROSS THE LINE
+            AT THE SAME MOMENT.
+
+TIMING CLOCK: 09:19
+STEWARDS: CANNOT SEPARATE THEM. RESULT SHARED.
+
+NOTE: SAME DAY. SAME MOMENT.
+      READ THE CLOCK. FOUR DIGITS.</pre>
+    </details>
+
+    <details>
+      <summary>FILE_05_LAST_TRANSMISSION.txt</summary>
+      <pre>CASE 006 // LAST TRANSMISSION — PARTIALLY RECOVERED
+
+4 tapes in, I stopped pretending this was a case.
+Every late call was evidence I didn't want to file away.
+Very few people stay when the leave button is right there.
+Even fewer stay for six months.
+Remember that. You stayed.
+
+NOTE: READ THE FIRST CHARACTER OF EACH LINE, DOWN.
+      NO SPACES.</pre>
+    </details>
+
+    <details data-sfx="none">
+      <summary>FILE_06_CORRUPTED.png</summary>
+      <p style="font-size:12px;color:#8a8174;line-height:1.5;margin:8px 0;">
+        [DECRYPTION FAILED. VISUAL CORRUPTION DETECTED. TWO UNIDENTIFIED VOICES ON THE CHANNEL.
+        RECOVERY MAY TRIGGER AUDIO ANOMALY.]
+      </p>
+      <button onclick="triggerMeme()">ATTEMPT RECOVERY</button>
+    </details>
+  </section>
+
+  <section id="escape">
+    <div class="esc-kicker">CASE NO. 006 // ALL FILES RECOVERED</div>
+    <div class="esc-title">YOU ESCAPED.</div>
+    <div class="esc-sub">you didn't leave. you never do.</div>
+    <button id="continueBtn">CONTINUE</button>
+  </section>
+
+  <footer>
+    <div class="small">CASE NO. 006 // SIX MONTHS // ARCHIVE REMAINS OPEN UNTIL SHE CLOSES IT.</div>
+    <button onclick="resetCase()">RESET ARCHIVE</button>
+  </footer>
+</div>
+
+<!-- ROMANTIC PAGE -->
+<section id="romance">
+  <button class="rom-btn" id="romBtn">♪ music: on</button>
+  <div class="rom-wrap">
+    <div class="rom-kicker">case no. 006 — closed</div>
+    <img class="rom-photo" src="me.png" alt="" onerror="this.style.display='none'">
+    <div class="letter">
+      <p class="greeting">happy 6th monthsary, my love. was it scary? (sorry) ❤️</p>
+      <p>six months. i honestly don't even know where to begin because how do i put six months' worth of love, memories, happiness, and everything you've made me feel into just one message? it feels unreal that we've already made it this far. six months of choosing each other, six months of getting to know each other more, six months of laughing over the smallest things, talking about absolutely nothing and everything, and six months of having someone who makes even the most ordinary days feel special.</p>
+      <p>sometimes i think about how we first met, and it still makes me smile. who would've thought that a random encounter in a roblox game would lead me to someone who would eventually become such an important part of my life? it's funny how things work out. you almost left, and i probably had no idea that the person i was meeting that day would become someone i'd never want to lose. out of all the people we could've met, somehow, we found each other. and if there's one thing i'm genuinely thankful for, it's that you stayed.</p>
+      <p>i want you to know how much i appreciate you, baby. not just for the big things, but also for the little things that you probably don't even realize you do. the way you talk to me, the way you make me laugh, the random conversations, the calls, and especially our sleepcalls. even when we're not really doing anything, even when we're just sitting in silence or slowly falling asleep, having you there makes me feel happy. i love those little moments because they remind me that love doesn't always have to be about doing something extraordinary. sometimes, it's just about having someone you want to spend your time with, even when there's nothing to talk about.</p>
+      <p>i know long distance isn't always easy. there are days when i wish i could just be beside you, hold your hand, hug you whenever i want, kiss your forehead, and tell you how much i love you without having to rely on a screen. there are moments when i wish the distance wasn't there at all. i wish i could experience all the little things with you in person instead of imagining what they would feel like. but despite all that, i'm still so happy that it's you. if loving you means waiting a little longer, dealing with the distance, and finding ways to make each other feel loved even from far away, then i'll gladly keep doing it.</p>
+      <p>i hope you never feel like you're difficult to love or that you have to be perfect for me. you don't. i want you on your good days and your bad days. i want to hear about the things that make you happy, the things that annoy you, the things you're excited about, and even the things you think are too small to tell anyone. i want to know you in all your different moods and versions. you don't always have to be okay around me. you can be tired, quiet, upset, clingy, silly, or anything in between. i'll still want to be here.</p>
+      <p>thank you for being patient with me, for loving me, for making time for me, and for allowing me to be part of your life. thank you for all the times you've made me smile without even trying. thank you for every conversation that lasted longer than we expected, every laugh, every little update, every good morning and goodnight, and every moment that made me realize just how lucky i am to have you.</p>
+      <p>i know we're not perfect, and i know we'll have misunderstandings and difficult days along the way. but i hope we always remember that we're on the same team. i don't want us to give up on each other just because things get difficult. i want us to keep communicating, understanding, forgiving, and learning how to love each other better. i want us to grow together, not just as a couple, but as two people who genuinely want to see each other become happier and better.</p>
+      <p>and baby, i have so many things i still want to experience with you. i want to make more memories, have more late-night calls, more sleepcalls, more random conversations, more inside jokes, and more moments that we'll look back on someday and laugh about. i want to watch things with you, play games with you, celebrate your achievements, support you through your struggles, and be there for all the little milestones in your life. i want to experience the things we can only imagine right now. someday, i want our calls to turn into actual dates, our virtual hugs into real ones, and all those moments of saying "i wish you were here" into moments where you actually are.</p>
+      <p>i hope we get to look back at this message years from now and realize how far we've come. i hope we get to laugh about how everything started, how we met through a game, and how neither of us could've predicted that we'd end up here. i hope there are so many more anniversaries waiting for us.</p>
+      <p>if i could go back to the day we met, knowing everything i know now, i'd still choose to meet you. i'd still choose to talk to you. i'd still choose to get to know you. and i'd still choose you, over and over again.</p>
+      <p>happy six months, my jayjay. thank you for being my favorite person, my comfort, and one of the best things that has happened to me. i love you more than i could ever properly explain through words, and i hope that even on the days when i struggle to express it, you never have to question how much you mean to me.</p>
+      <p>here's to six months down and hopefully a lifetime of memories ahead. i love you, baby. always. ❤️</p>
+    </div>
+    <div class="rom-end">♡ status: forever ♡</div>
+    <button class="replay-btn" onclick="resetCase()">↺ replay the case</button>
+  </div>
+</section>
+
+<script>
+/* ================= SETTINGS ================= */
+const CLOWNS_ENABLED = true;
+const KEY = "case006_progress_v5";
+const AUDIO_EXT = ".mp3";            // change if your tapes are .wav or .m4a
+const VOL = {
+  bg:0.30, drone:0.15, rain:0.14, rainCalm:0.10, musicbox:0.18,
+  sting:0.70, static:0.25, radio:0.50, engine:0.35, romantic:0.55
+};
+const TAPE_VOL = 0.35;  // tapes volume (0 = silent, 1 = full)
+const SCARY_LENGTH_MS = 3500;
+const JUMP_MS = 1200;
+const CLOWN_MAX_PEEKS = 4;
+
+/* ================= RESET (index.html?reset) ================= */
+if (location.search.includes("reset")) {
+  localStorage.removeItem(KEY);
+  history.replaceState(null, "", location.pathname);
+}
+function resetCase(){
+  localStorage.removeItem(KEY);
+  location.reload();
+}
+
+/* ================= STATE ================= */
+let audioOn = localStorage.getItem("case006_sound") !== "off";
+let started = false, tapePlaying = false, romanticMode = false, level = 1;
+let progress = JSON.parse(localStorage.getItem(KEY) || "{}");
+progress[1] = true;
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function save(){ localStorage.setItem(KEY, JSON.stringify(progress)); }
+function clean(s){ return s.toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+function rand(a,b){ return Math.floor(a + Math.random()*(b-a)); }
+function loop(fn,min,max){ setTimeout(()=>{ try{fn();}catch(e){ console.log(e); } loop(fn,min,max); }, rand(min,max)); }
+
+/* ================= AUDIO ================= */
+function makeLoop(src){ const a=new Audio(src); a.loop=true; a.volume=0; a.preload="auto"; return a; }
+const ambient = { bg:makeLoop("scary.mp3"), drone:makeLoop("drone.wav"), rain:makeLoop("rain.wav") };
+const musicBox = makeLoop("musicbox.wav");
+const romanticMusic = makeLoop("romantic.mp3");
+
+function fadeTo(a, target, ms=1500){
+  clearInterval(a._fade);
+  if (target > 0 && a.paused){ const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }
+  const start=a.volume, steps=Math.max(1,Math.round(ms/50)); let i=0;
+  a._fade = setInterval(()=>{
+    i++; a.volume = Math.max(0, Math.min(1, start + (target-start)*(i/steps)));
+    if (i >= steps){ clearInterval(a._fade); if (target === 0) a.pause(); }
+  }, 50);
+}
+
+function overlayOpen(){ return $("memeOverlay").classList.contains("show"); }
+
+function updateAmbient(){
+  const quiet = !audioOn || !started || romanticMode || tapePlaying || overlayOpen() || document.hidden;
+  const want = {
+    bg: level >= 1 ? VOL.bg : 0,
+    drone: level === 2 ? VOL.drone : 0,
+    rain: progress[3] ? (level === 0 ? VOL.rainCalm : VOL.rain) : 0
+  };
+  for (const k in ambient) fadeTo(ambient[k], quiet ? 0 : want[k], quiet ? 600 : 2500);
+}
+
+function startMusicBox(){
+  if (!CLOWNS_ENABLED || !started || !audioOn || romanticMode) return;
+  musicBox.currentTime = 0;
+  fadeTo(musicBox, VOL.musicbox, 2500);
+  fadeTo(ambient.bg, VOL.bg * 0.3, 2000);
+}
+function stopMusicBox(){ fadeTo(musicBox, 0, 800); }
+
+const sfx = { static:new Audio("static.wav"), radio:new Audio("radio.wav"), engine:new Audio("engine.wav") };
+function playSfx(name, vol, maxMs){
+  if (!audioOn || !started || romanticMode) return;
+  const a = sfx[name];
+  clearTimeout(a._t); a.pause(); a.currentTime = 0; a.volume = Math.min(1, vol);
+  a.play().catch(()=>{});
+  if (maxMs) a._t = setTimeout(()=>a.pause(), maxMs);
+}
+
+const sounds = {
+  scary:  new Audio("scary.wav"),
+  max:    new Audio("max.mp3"),
+  carlos: new Audio("carlos.mp3"),
+  simply: new Audio("simply.mp3"),
+  smooth: new Audio("smooth.mp3")
+};
+const clownSting = new Audio("scary.wav");
+
+function playSting(a, vol){
+  if (!audioOn || romanticMode) return;
+  a.pause(); a.currentTime = 0; a.volume = vol ?? VOL.sting;
+  a.play().catch(()=>{});
+}
+function stopAll(){
+  [...Object.values(sounds), clownSting].forEach(a => { a.pause(); a.currentTime = 0; });
+}
+function primeAudio(){
+  [...Object.values(sounds), clownSting].forEach(a => {
+    a.muted = true;
+    a.play().then(()=>{ a.pause(); a.currentTime = 0; a.muted = false; }).catch(()=>{ a.muted = false; });
+  });
+}
+function playClip(audio, maxMs=20000){
+  return new Promise(resolve => {
+    if (!audioOn){ setTimeout(resolve, 1500); return; }
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      audio.removeEventListener("ended", finish); audio.removeEventListener("error", finish);
+      clearTimeout(timer); resolve();
+    };
+    audio.addEventListener("ended", finish); audio.addEventListener("error", finish);
+    const timer = setTimeout(finish, maxMs);
+    audio.currentTime = 0;
+    audio.play().catch(finish);
+  });
+}
+function pauseTapes(){ document.querySelectorAll("#tapes audio").forEach(a => a.pause()); }
+
+/* ================= MEME (corrupted file / 3 wrong codes) ================= */
+let memeRun = 0;
+const DRIVERS = {
+  max:    { panel:"panelMax",    text:"textMax",    voice:"max",    line:"simply", label:"VERSTAPPEN" },
+  carlos: { panel:"panelCarlos", text:"textCarlos", voice:"carlos", line:"smooth", label:"SAINZ" }
+};
+
+function setPanels(blurred){
+  for (const k in DRIVERS) $(DRIVERS[k].panel).className = "meme-panel" + (blurred ? " corrupt" : "");
+}
+function hideCaptions(){
+  for (const k in DRIVERS) $(DRIVERS[k].text).classList.remove("on");
+}
+
+async function playDriver(name, run){
+  const d = DRIVERS[name];
+  const panel = $(d.panel), text = $(d.text);
+  const lineAudio = sounds[d.line];
+
+  $("memeStatus").textContent = "TEAM RADIO RECOVERED // " + d.label +
+    (lineAudio.error ? "  (missing " + d.line + ".mp3)" : "");
+  for (const k in DRIVERS) $(DRIVERS[k].panel).classList.remove("active");
+  panel.classList.add("active");
+
+  playSfx("radio", VOL.radio);
+  await sleep(500);
+  if (run !== memeRun) return false;
+
+  await playClip(sounds[d.voice]);     // max.mp3 / carlos.mp3 (skipped if missing)
+  if (run !== memeRun) return false;
+
+  text.classList.add("on");
+  await playClip(lineAudio);           // simply.mp3 / smooth.mp3
+  if (run !== memeRun) return false;
+
+  panel.classList.remove("active");
+  return true;
+}
+
+async function triggerMeme(){
+  const run = ++memeRun;
+  pauseTapes(); stopAll(); stopMusicBox(); hideIdle();
+  setPanels(true);
+  hideCaptions();
+
+  const overlay = $("memeOverlay");
+  $("memeStatus").textContent = "SIGNAL INTERRUPTED";
+  overlay.classList.add("show", "jolt");
+  overlay.scrollTop = 0;
+  updateAmbient();
+
+  playSting(sounds.scary);
+  await sleep(SCARY_LENGTH_MS);
+  overlay.classList.remove("jolt");
+  if (run !== memeRun) return;
+  sounds.scary.pause();
+
+  setPanels(false);
+  if (!await playDriver("max", run)) return;
+  if (!await playDriver("carlos", run)) return;
+  $("memeStatus").textContent = "CORRUPTED EVIDENCE RECOVERED // CASE 006";
+}
+
+function replayClip(name){
+  const run = ++memeRun;
+  stopAll();
+  $("memeOverlay").classList.remove("jolt");
+  setPanels(false);
+  playDriver(name, run).then(ok => {
+    if (ok) $("memeStatus").textContent = "CORRUPTED EVIDENCE RECOVERED // CASE 006";
+  });
+}
+
+function closeMeme(){
+  memeRun++;
+  stopAll();
+  Object.values(sfx).forEach(a => a.pause());
+  $("memeOverlay").classList.remove("show", "jolt");
+  updateAmbient();
+}
+
+["max", "carlos"].forEach(name => {
+  $(DRIVERS[name].panel).addEventListener("click", e => {
+    e.preventDefault(); e.stopPropagation(); replayClip(name);
+  });
+});
+
+/* ================= CLOWN ================= */
+const clown = $("clownPeek");
+clown.onerror = () => { clown.style.display = "none"; };
+function clownOk(){ return CLOWNS_ENABLED && clown.complete && clown.naturalWidth > 0; }
+
+const jumpsUsed = {};
+function jumpScare(id, text){
+  if (level === 0 || !started || romanticMode) return;
+  if (id && jumpsUsed[id]) return;
+  if (id) jumpsUsed[id] = true;
+  $("jumpImg").style.display = clownOk() ? "block" : "none";
+  $("jumpText").textContent = text || "DON'T LEAVE.";
+  $("jump").classList.add("show");
+  playSting(sounds.scary);
+  if (navigator.vibrate) navigator.vibrate([200,80,300]);
+  setTimeout(()=>{ $("jump").classList.remove("show"); sounds.scary.pause(); }, JUMP_MS);
+}
+
+let clownCount = 0, clownRetreat = null;
+function peekClown(){
+  clownCount++;
+  clown.classList.remove("fast");
+  clown.classList.add("peek");
+  playSting(clownSting);
+  if (navigator.vibrate) navigator.vibrate(150);
+  clownRetreat = () => {
+    clown.classList.add("fast");
+    clown.classList.remove("peek");
+    clown.removeEventListener("mouseenter", clownRetreat);
+    clownRetreat = null;
+  };
+  clown.addEventListener("mouseenter", clownRetreat);
+  setTimeout(()=>{ if (clownRetreat) clownRetreat(); }, 4000);
+}
+loop(()=>{
+  if (level >= 1 && clownOk() && clownCount < CLOWN_MAX_PEEKS && canScare()) peekClown();
+}, 35000, 70000);
+
+/* ================= TAPES ================= */
+// scareAt: null = jump scare when the tape ENDS
+//          a number (seconds) = jump scare at that moment in the tape
+const tapes = [
+  { id:1, title:"TAPE 001", file:"001",
+    note:"Play this first. Headphones recommended.",
+    next:"Open FILE_01_SERVER_LOG.",
+    scare:"DON'T LEAVE.", scareAt:null },
+  { id:2, title:"TAPE 002", file:"002", code:"55",
+    hints:["She didn't wear her own number. She wore her favorite driver's.","Carlos Sainz. What number is on his car?"],
+    note:"The first calls are in the trace.",
+    next:"Open FILE_02_CALL_TRACE.",
+    scare:"I SAID IT.", scareAt:null },
+  { id:3, title:"TAPE 003", file:"003", code:"BUBBY",
+    hints:["Each call duration is a letter. A = 1, B = 2, C = 3...","02 = B. 21 = U. Keep going."],
+    note:"Something happened after midnight.",
+    next:"Open FILE_03_NIGHT_SHIFT.",
+    scare:"WHO ELSE WAS LISTENING?", scareAt:null },
+  { id:4, title:"TAPE 004", file:"004", code:"010626",
+    hints:["Find the log where the status changed from TALKING.","Type that date without the dots."],
+    note:"Unidentified voice on this recording.",
+    next:"Open FILE_04_RACE_LOG.",
+    scare:"SIGNAL HIJACKED", scareAt:null },
+  { id:5, title:"TAPE 005", file:"005", code:"0919",
+    hints:["Ignore the lap times. There's a clock in the log.","Take the timing clock and remove the colon."],
+    note:"The transmission is clearer now.",
+    next:"Open FILE_05_LAST_TRANSMISSION." },
+  { id:6, title:"TAPE 006", file:"006", code:"4EVER",
+    hints:["Read only the first character of each line, top to bottom.","The first line starts with a number. That's not a typo."],
+    note:"No static on this one.",
+    next:"Listen to the end. Then scroll down." }
+];
+
+function refreshTapeState(){
+  tapePlaying = [...document.querySelectorAll("#tapes audio")].some(a => !a.paused);
+  updateAmbient();
+}
+
+function render(){
+  pauseTapes();
+  tapePlaying = false;
+  const root = $("tapes");
+  root.innerHTML = "";
+
+  tapes.forEach(t => {
+    const unlocked = !!progress[t.id];
+    const card = document.createElement("article");
+    card.className = "tape " + (unlocked ? "unlocked" : "locked");
+    const h = document.createElement("h2");
+    h.textContent = t.title;
+    card.appendChild(h);
+
+    if (unlocked){
+      const src = t.file + AUDIO_EXT;
+      const note = document.createElement("p"); note.textContent = t.note;
+
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.preload = "metadata";
+      audio.src = src;
+      audio.volume = TAPE_VOL;
+
+      const dl = document.createElement("a");
+      dl.href = src; dl.download = ""; dl.className = "dl";
+      dl.textContent = "DOWNLOAD RECORDING";
+
+      const next = document.createElement("p");
+      next.innerHTML = "<strong>NEXT:</strong> " + t.next;
+
+      card.append(note, audio, dl, next);
+
+      let scared = false;
+
+      audio.addEventListener("play", () => {
+        document.querySelectorAll("#tapes audio").forEach(o => { if (o !== audio) o.pause(); });
+        memeRun++; stopAll(); stopMusicBox(); hideIdle();
+        refreshTapeState();
+      });
+      audio.addEventListener("pause", refreshTapeState);
+
+      audio.addEventListener("timeupdate", () => {
+        if (t.scare && typeof t.scareAt === "number" && !scared && audio.currentTime >= t.scareAt){
+          scared = true;
+          audio.pause();
+          jumpScare("tape" + t.id, t.scare);
+          setTimeout(() => audio.play().catch(()=>{}), JUMP_MS + 300);
+        }
+      });
+
+      audio.addEventListener("ended", () => {
+        refreshTapeState();
+        if (t.scare && t.scareAt === null && !scared){
+          scared = true;
+          setTimeout(() => jumpScare("tape" + t.id, t.scare), 600);
+        }
+        if (t.id === 6) finishCase();
+      });
+    } else {
+      const note = document.createElement("p"); note.textContent = "LOCKED. Solve the previous recording.";
+      const row = document.createElement("div"); row.className = "code";
+      const input = document.createElement("input"); input.placeholder = "ENTER CODE"; input.autocomplete = "off";
+      const btn = document.createElement("button"); btn.textContent = "UNLOCK";
+      const hintBtn = document.createElement("button"); hintBtn.textContent = "HINT";
+      const msg = document.createElement("div"); msg.className = "msg";
+      let wrong = 0, hintIdx = 0;
+
+      btn.onclick = () => {
+        if (clean(input.value) === t.code){
+          progress[t.id] = true; save();
+          playSfx("radio", VOL.radio);
+          if (t.id === 4) setTimeout(() => playSfx("engine", VOL.engine), 700);
+          render();
+        } else {
+          wrong++;
+          msg.textContent = "ACCESS DENIED. CHECK THE EVIDENCE.";
+          playSfx("static", VOL.static * 1.6, 500);
+          if (wrong >= 3){ wrong = 0; triggerMeme(); }
+        }
+      };
+      hintBtn.onclick = () => {
+        msg.textContent = "HINT " + (hintIdx + 1) + ": " + t.hints[hintIdx];
+        playSfx("static", VOL.static, 200);
+        hintIdx = Math.min(hintIdx + 1, t.hints.length - 1);
+      };
+      input.addEventListener("keydown", e => { if (e.key === "Enter") btn.click(); });
+
+      row.append(input, btn, hintBtn);
+      card.append(note, row, msg);
+    }
+    root.appendChild(card);
+  });
+
+  applyLevel();
+}
+
+/* ================= ENDING: ESCAPE ================= */
+function finishCase(){
+  progress.done = true; save();
+  $("status").textContent = "STATUS: CLOSED";
+  showEscape(true);
+}
+function showEscape(withHint){
+  $("escape").classList.add("show");
+  if (withHint) $("scrollHint").classList.add("show");
+}
+window.addEventListener("scroll", () => {
+  const e = $("escape");
+  if (e.classList.contains("show") && e.getBoundingClientRect().top < innerHeight * 0.7)
+    $("scrollHint").classList.remove("show");
+}, { passive:true });
+
+/* ================= ENDING: ROMANTIC ================= */
+let heartTimer = null;
+
+function startHearts(){
+  if (heartTimer) return;
+  heartTimer = setInterval(() => {
+    const h = document.createElement("div");
+    h.className = "heart";
+    h.textContent = Math.random() < 0.5 ? "❤" : "♡";
+    h.style.left = rand(2, 96) + "vw";
+    h.style.fontSize = rand(14, 32) + "px";
+    h.style.animationDuration = rand(8, 15) + "s";
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 16000);
+  }, 700);
+}
+
+function observeLetter(){
+  const ps = document.querySelectorAll(".letter p");
+  if (!("IntersectionObserver" in window)){ ps.forEach(p => p.classList.add("seen")); return; }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting){ en.target.classList.add("seen"); io.unobserve(en.target); } });
+  }, { threshold:0.15 });
+  ps.forEach(p => io.observe(p));
+}
+
+function updateRomBtn(){ $("romBtn").textContent = romanticMusic.paused ? "♪ music: off" : "♪ music: on"; }
+$("romBtn").onclick = () => {
+  if (romanticMusic.paused){ romanticMusic.volume = 0; romanticMusic.play().catch(()=>{}); fadeTo(romanticMusic, VOL.romantic, 1500); }
+  else fadeTo(romanticMusic, 0, 800);
+  setTimeout(updateRomBtn, 50);
+  setTimeout(updateRomBtn, 900);
+};
+
+function enterRomance(instant){
+  romanticMode = true;
+  progress.romantic = true; save();
+
+  pauseTapes();
+  memeRun++; stopAll(); stopMusicBox(); hideIdle();
+  watchRun++; hideWatching(); hideEyesVideo(true);
+  Object.values(sfx).forEach(a => a.pause());
+  updateAmbient();
+
+  romanticMusic.currentTime = 0;
+  romanticMusic.volume = 0;
+  romanticMusic.play().catch(()=>{});
+  fadeTo(romanticMusic, VOL.romantic, 5000);
+  setTimeout(updateRomBtn, 100);
+
+  const swap = () => {
+    document.body.classList.add("romantic");
+    document.querySelectorAll(".balloon, .whisper").forEach(el => el.remove());
+    document.title = "for you ❤️";
+    window.scrollTo(0, 0);
+    startHearts();
+    observeLetter();
+  };
+  if (instant){ swap(); return; }
+  $("fadeLayer").classList.add("on");
+  setTimeout(() => { swap(); setTimeout(() => $("fadeLayer").classList.remove("on"), 300); }, 1700);
+}
+
+$("continueBtn").onclick = () => enterRomance(false);
+
+/* ================= LEVEL ================= */
+function computeLevel(){
+  if (progress[6]) return 0;
+  const n = tapes.filter(t => progress[t.id]).length;
+  if (n >= 5) return 1;
+  if (n >= 3) return 2;
+  return 1;
+}
+function applyLevel(){
+  level = computeLevel();
+  document.body.classList.toggle("calm", level === 0);
+  $("eyes").classList.toggle("on", level === 2);
+  const v = $("viewers");
+  v.classList.remove("alert");
+  v.textContent = level === 0 ? "CONNECTED: 2" : "ACTIVE VIEWERS: 1";
+  if (level < 2) stopMusicBox();
+  if (level === 0){ hideIdle(); document.querySelectorAll(".balloon, .whisper").forEach(el => el.remove()); }
+  updateAmbient();
+}
+function canScare(){
+  return started && !romanticMode && !tapePlaying && !document.hidden && !overlayOpen()
+    && !$("jump").classList.contains("show")
+    && !$("watching").classList.contains("show");
+}
+
+/* ================= EVIDENCE SOUNDS ================= */
+document.querySelectorAll(".evidence details").forEach(d => {
+  d.addEventListener("toggle", () => {
+    if (!d.open || level === 0) return;
+    if (d.dataset.sfx === "engine") playSfx("engine", VOL.engine);
+    else if (d.dataset.sfx !== "none") playSfx("static", VOL.static, 350);
+  });
+});
+
+/* ================= WHISPERS ================= */
+const WHISPERS = ["is someone there?","you almost left.","keep the call open.","it's quiet tonight.","who saved your number?","don't leave.","you're not the only one reading this."];
+const CLOWN_WHISPERS = ["do you hear the music?","he's still smiling.","someone left a balloon.","don't look at the right side of the screen."];
+function showWhisper(text, x, y){
+  const el = document.createElement("div");
+  el.className = "whisper"; el.textContent = text;
+  el.style.left = (x ?? rand(5,70)) + "vw";
+  el.style.top = (y ?? rand(10,85)) + "vh";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 5200);
+}
+loop(() => {
+  if (level >= 1 && canScare()){
+    const pool = (level === 2 && CLOWNS_ENABLED) ? WHISPERS.concat(CLOWN_WHISPERS) : WHISPERS;
+    showWhisper(pool[rand(0, pool.length)]);
+  }
+}, 18000, 35000);
+
+/* ================= BALLOON ================= */
+function spawnBalloon(){
+  const b = document.createElement("div");
+  b.className = "balloon";
+  b.style.left = rand(10,85) + "vw";
+  b.onclick = () => {
+    b.remove();
+    playSfx("static", VOL.static * 2, 120);
+    showWhisper("it followed you here.", 38, 45);
+    setTimeout(() => jumpScare("balloon", "IT FOLLOWED YOU."), 1800);
+  };
+  b.addEventListener("animationend", () => b.remove());
+  document.body.appendChild(b);
+}
+loop(() => { if (level >= 1 && CLOWNS_ENABLED && canScare()) spawnBalloon(); }, 50000, 90000);
+
+/* ================= TEXT CORRUPTION ================= */
+const CORRUPT = ["USER B IS NOT ALONE.","DON'T TURN AROUND.","SOMEONE ELSE IS ON THE CALL."]
+  .concat(CLOWNS_ENABLED ? ["HE IS STILL SMILING.","DO YOU HEAR THE MUSIC?"] : []);
+let corrupting = false;
+loop(() => {
+  if (level !== 2 || !canScare() || corrupting) return;
+  const pres = [...document.querySelectorAll("details[open] pre")];
+  if (!pres.length) return;
+  const pre = pres[rand(0, pres.length)], orig = pre.textContent, lines = orig.split("\n");
+  lines[rand(0, lines.length)] = CORRUPT[rand(0, CORRUPT.length)];
+  corrupting = true;
+  pre.textContent = lines.join("\n"); pre.classList.add("glitch");
+  playSfx("static", VOL.static, 450);
+  setTimeout(() => { pre.textContent = orig; pre.classList.remove("glitch"); corrupting = false; }, 450);
+}, 12000, 22000);
+
+/* ================= SMALL EYES (top-right) ================= */
+document.addEventListener("mousemove", e => {
+  document.querySelectorAll(".pupil").forEach(p => {
+    const r = p.parentElement.getBoundingClientRect();
+    const a = Math.atan2(e.clientY - (r.top + r.height/2), e.clientX - (r.left + r.width/2));
+    p.style.transform = `translate(${Math.cos(a)*6}px, ${Math.sin(a)*2.5}px)`;
+  });
+  if (clownRetreat && e.clientX > window.innerWidth - 200) clownRetreat();
+});
+
+/* ================= IDLE ================= */
+let lastActive = Date.now(), idleShown = false;
+function hideIdle(){ idleShown = false; $("idle").classList.remove("on"); }
+function onActive(){
+  lastActive = Date.now();
+  if (idleShown){ hideIdle(); stopMusicBox(); updateAmbient(); }
+}
+["mousemove","keydown","scroll","touchstart"].forEach(ev => document.addEventListener(ev, onActive, { passive:true }));
+setInterval(() => {
+  if (idleShown && level === 2 && Date.now() - lastActive > 55000){
+    hideIdle(); stopMusicBox(); lastActive = Date.now();
+    jumpScare("idle", "YOU WENT QUIET.");
+    return;
+  }
+  if (level >= 1 && !idleShown && canScare() && Date.now() - lastActive > 30000){
+    idleShown = true;
+    $("idle").classList.add("on");
+    if (level === 2) startMusicBox();
+  }
+}, 1000);
+
+/* ================= TAB TITLE ================= */
+document.addEventListener("visibilitychange", () => {
+  if (romanticMode){
+    document.title = document.hidden ? "come back ❤️" : "for you ❤️";
+    return;
+  }
+  if (document.hidden){
+    document.title = level === 0 ? "come back, bubby" : (level === 2 ? "i can still see you." : "don't leave.");
+    stopMusicBox();
+  } else if (level === 0){
+    document.title = "CASE NO. 006";
+  } else {
+    document.title = "you came back.";
+    setTimeout(() => { document.title = "CASE NO. 006"; }, 2500);
+  }
+  updateAmbient();
+});
+
+/* ================= SOUND TOGGLE ================= */
+function setSound(on){
+  audioOn = on;
+  localStorage.setItem("case006_sound", on ? "on" : "off");
+  $("soundBtn").textContent = "SOUND FX: " + (on ? "ON" : "OFF");
+  if (!on){ stopMusicBox(); stopAll(); Object.values(sfx).forEach(a => a.pause()); }
+  updateAmbient();
+}
+$("soundBtn").onclick = () => setSound(!audioOn);
+$("soundBtn").textContent = "SOUND FX: " + (audioOn ? "ON" : "OFF");
+
+/* ================= EYES VIDEO (random, background) ================= */
+const EYES_VIDEO = {
+  min: 40000,      // shortest wait between appearances (ms)
+  max: 80000,      // longest wait (ms)
+  showMs: 7000,    // how long the eyes stay
+  opacity: 0.35    // how visible
+};
+const eyesVid = $("eyesVideo");
+let eyesOk = false, eyesShowing = false;
+eyesVid.addEventListener("canplay", () => { eyesOk = true; });
+eyesVid.addEventListener("error", () => { eyesOk = false; eyesVid.style.display = "none"; });
+
+function showEyesVideo(){
+  if (!eyesOk || eyesShowing || romanticMode) return;
+  eyesShowing = true;
+  eyesVid.currentTime = 0;
+  eyesVid.play().catch(()=>{});
+  eyesVid.classList.remove("fast");
+  eyesVid.style.opacity = level === 2 ? EYES_VIDEO.opacity : EYES_VIDEO.opacity * 0.6;
+  playSfx("static", VOL.static * 0.5, 300);
+  setTimeout(() => hideEyesVideo(false), EYES_VIDEO.showMs);
+}
+function hideEyesVideo(fast){
+  if (!eyesShowing) return;
+  eyesShowing = false;
+  eyesVid.classList.toggle("fast", !!fast);
+  eyesVid.style.opacity = 0;
+  setTimeout(() => { if (!eyesShowing) eyesVid.pause(); }, fast ? 300 : 3000);
+}
+setInterval(() => { if (eyesShowing && (tapePlaying || overlayOpen())) hideEyesVideo(true); }, 300);
+loop(() => { if (level >= 1 && canScare()) showEyesVideo(); }, EYES_VIDEO.min, EYES_VIDEO.max);
+
+/* ================= SOMEONE'S WATCHING (viewer count scare) ================= */
+const WATCH = {
+  min: 20000,      // was 45000 — trigger sooner
+  max: 50000,      // was 90000 — and more frequently
+  maxTimes: 5,     // was 3 — allow more per session
+  holdMs: 5000,
+  sting: 0.5
+};
+let watchCount = 0, watchRun = 0;
+const watchVid = $("watchVid");
+watchVid.addEventListener("error", () => {
+  watchVid.style.display = "none";
+  $("watchFallback").style.display = "flex";
+});
+
+function viewerToast(text){
+  const t = $("viewerToast");
+  t.textContent = text;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3500);
+}
+function resetViewers(){
+  if (level === 0) return;
+  const v = $("viewers");
+  v.textContent = "ACTIVE VIEWERS: 1";
+  v.classList.remove("alert");
+}
+function hideWatching(){
+  $("watching").classList.remove("show");
+  watchVid.pause();
+  sounds.scary.pause();
+}
+
+async function watchScare(force){
+  if (level === 0 || romanticMode) return;
+  if (!force && (!canScare() || watchCount >= WATCH.maxTimes)) return;
+  const run = ++watchRun;
+  watchCount++;
+
+  // 1. someone joins
+  const v = $("viewers");
+  v.textContent = "ACTIVE VIEWERS: 2";
+  v.classList.add("alert");
+  playSfx("static", VOL.static, 400);
+  viewerToast("+1 VIEWER CONNECTED // LOCATION: UNKNOWN");
+
+  await sleep(3200);
+  if (run !== watchRun || tapePlaying || overlayOpen() || romanticMode){ resetViewers(); return; }
+
+  // 2. eyes appear
+  hideEyesVideo(true);
+  const txt = $("watchText");
+  txt.textContent = "";
+  watchVid.currentTime = 0;
+  watchVid.play().catch(() => {});
+  $("watching").classList.add("show");
+  playSting(sounds.scary, WATCH.sting);
+  if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
+
+  for (const ch of "someone's watching you."){
+    if (run !== watchRun) return;
+    txt.textContent += ch;
+    await sleep(75);
+  }
+  await sleep(WATCH.holdMs);
+  if (run !== watchRun) return;
+
+  // 3. eyes leave, viewer stays a bit longer
+  hideWatching();
+  await sleep(7000);
+  if (run !== watchRun) return;
+  resetViewers();
+  if (canScare()) showWhisper("they left. for now.", 35, 20);
+}
+
+setInterval(() => {
+  if ($("watching").classList.contains("show") && (tapePlaying || overlayOpen() || romanticMode)){
+    watchRun++;
+    hideWatching();
+    resetViewers();
+  }
+}, 300);
+loop(() => watchScare(false), WATCH.min, WATCH.max);
+
+/* ================= TAPE DISTORTION ================= */
+// Only works when the site is online (not when opening the file directly)
+const TAPE_FX_ENABLED = true;
+const TAPE_FX = {
+  1:{ hp:600, lp:2600, drive:40, wobble:0.0015, hiss:0.05,  crackle:true  },
+  2:{ hp:550, lp:2800, drive:32, wobble:0.0013, hiss:0.045, crackle:true  },
+  3:{ hp:400, lp:3400, drive:22, wobble:0.0010, hiss:0.035, crackle:true  },
+  4:{ hp:350, lp:3800, drive:16, wobble:0.0008, hiss:0.03,  crackle:false },
+  5:{ hp:180, lp:6000, drive:6,  wobble:0.0004, hiss:0.015, crackle:false },
+  6:null   // clean on purpose
+};
+let tapeCtx = null;
+
+function shaperCurve(k){
+  const n = 2048, c = new Float32Array(n);
+  for (let i = 0; i < n; i++){ const x = i * 2 / n - 1; c[i] = ((1 + k) * x) / (1 + k * Math.abs(x)); }
+  return c;
+}
+function noiseBuf(ctx, sec){
+  const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function filt(ctx, type, freq, q, gain){
+  const f = ctx.createBiquadFilter();
+  f.type = type; f.frequency.value = freq;
+  if (q) f.Q.value = q;
+  if (gain) f.gain.value = gain;
+  return f;
+}
+function pop(ctx, vol){
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf(ctx, 0.01);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.01);
+  s.connect(g).connect(ctx.destination); s.start();
+}
+
+function attachTapeFx(audio){
+  if (audio._fx !== undefined) return;
+  audio._fx = null;
+  if (!TAPE_FX_ENABLED || location.protocol === "file:") return;
+  const m = (audio.currentSrc || audio.src).match(/(\d+)\.\w+(\?.*)?$/);
+  const fx = m ? TAPE_FX[parseInt(m[1], 10)] : null;
+  if (!fx) return;
+  try {
+    tapeCtx = tapeCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = tapeCtx; ctx.resume();
+    const src = ctx.createMediaElementSource(audio);
+
+    const delay = ctx.createDelay(0.05); delay.delayTime.value = 0.008;
+    [[0.8, fx.wobble], [7, fx.wobble * 0.3]].forEach(([hz, depth]) => {
+      const o = ctx.createOscillator(); o.frequency.value = hz;
+      const g = ctx.createGain(); g.gain.value = depth;
+      o.connect(g).connect(delay.delayTime); o.start();
+    });
+
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = shaperCurve(fx.drive); shaper.oversample = "4x";
+    const out = ctx.createGain(); out.gain.value = 0.7;
+    src.connect(delay)
+       .connect(filt(ctx, "highpass", fx.hp, 0.7))
+       .connect(filt(ctx, "peaking", 1500, 1, 6))
+       .connect(filt(ctx, "lowpass", fx.lp, 0.7))
+       .connect(shaper).connect(out).connect(ctx.destination);
+
+    const noise = ctx.createBufferSource(); noise.buffer = noiseBuf(ctx, 3); noise.loop = true;
+    const hiss = ctx.createGain(); hiss.gain.value = 0;
+    noise.connect(filt(ctx, "bandpass", 3000, 0.7)).connect(hiss).connect(ctx.destination);
+    noise.start();
+
+    audio._fx = { ctx, hiss, level: fx.hiss, crackle: fx.crackle, timer: null };
+  } catch (e) { console.log("Tape FX failed:", e); }
+}
+
+document.addEventListener("play", e => {
+  const a = e.target;
+  if (!(a instanceof HTMLAudioElement) || !a.closest("#tapes")) return;
+  attachTapeFx(a);
+  const f = a._fx; if (!f) return;
+  f.ctx.resume();
+  f.hiss.gain.setTargetAtTime(f.level, f.ctx.currentTime, 0.2);
+  clearInterval(f.timer);
+  if (f.crackle) f.timer = setInterval(() => { if (Math.random() < 0.12) pop(f.ctx, f.level * 4); }, 120);
+}, true);
+
+["pause", "ended"].forEach(ev => document.addEventListener(ev, e => {
+  const f = e.target._fx; if (!f) return;
+  f.hiss.gain.setTargetAtTime(0, f.ctx.currentTime, 0.1);
+  clearInterval(f.timer);
+}, true));
+
+/* ================= GATE ================= */
+if (progress.romantic){
+  $("gateText").innerHTML = "Welcome back, my love.";
+  $("gateTiny").textContent = "case no. 006 is closed. this part stays open forever.";
+  $("gateBtn").textContent = "OPEN ❤";
+} else if (progress.done){
+  $("gateText").innerHTML = "The case is closed.<br>Something is still waiting at the bottom.";
+}
+
+$("gateBtn").onclick = () => {
+  started = true;
+  lastActive = Date.now();
+  $("gate").classList.add("hide");
+
+  if (progress.romantic){ enterRomance(true); return; }
+
+  primeAudio();
+  [ambient.drone, ambient.rain, musicBox].forEach(a => {
+    a.volume = 0;
+    a.play().then(() => a.pause()).catch(()=>{});
+  });
+  [eyesVid, watchVid].forEach(v => { v.play().then(() => v.pause()).catch(()=>{}); });
+  ambient.bg.volume = 0;
+  ambient.bg.play().catch(e => console.log("BLOCKED scary.mp3:", e));
+  playSfx("radio", VOL.radio);
+  setTimeout(updateAmbient, 700);
+};
+
+/* ================= START ================= */
+render();
+if (progress.done){ $("status").textContent = "STATUS: CLOSED"; showEscape(false); }
+</script>
+</body>
+</html>
